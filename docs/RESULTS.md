@@ -49,6 +49,7 @@ and 8 views (all combined), and the 8-view mean score difference from the baseli
 | `nearest_mean_k256` | dhu27 | val | 2295 | 1492 | 1346 | 1982 | -440 (-621 to -252) | M0 placeholder: cosine to each cell mean (256 cells) |
 | `mlp_head_daniel_v2` | dhu27 | val | 1157 | 2243 | 1087 | 2410 | -12 (-53 to +31) | MLP head (768 -> 1024 -> 256 geocells), country aux weight 0.5, calibrated T=1.0 |
 | `knn_daniel_v1` | dhu27 | val | 1156 | 2261 | 1091 | 2371 | -51 (-97 to -4) | Nearest neighbours: top 1000 train views by cosine, weight exp(sim/0.05), 0.1 prior mix, 256 geocells |
+| `smoothed_softmax_aston_v1` | aston | val | 1153 | 2302 | 876 | 2501 | +79 (-11 to +169) | Haversine-smoothed softmax over 256 geocells (tau=75 km, mean pooling); PIGEON-style |
 
 ### Test (final numbers, once per model)
 
@@ -57,6 +58,7 @@ and 8 views (all combined), and the 8-view mean score difference from the baseli
 | `softmax_k256` | dhu27 | test | 786 | 2617 | 587 | 2812 | (baseline) | Softmax head over 256 geocells (l2=0.01); M2 baseline |
 | `mlp_head_daniel_v2` | dhu27 | test | 797 | 2574 | 667 | 2746 | -65 (-154 to +24) | MLP head (768 -> 1024 -> 256 geocells), country aux weight 0.5, calibrated T=1.0 |
 | `knn_daniel_v1` | dhu27 | test | 808 | 2557 | 663 | 2723 | -88 (-277 to +77) | Nearest neighbours: top 1000 train views by cosine, weight exp(sim/0.05), 0.1 prior mix, 256 geocells |
+| `smoothed_softmax_aston_v1` | aston | test | 732 | 2651 | 551 | 2910 | +98 (-56 to +241) | Haversine-smoothed softmax over 256 geocells (tau=75 km, mean pooling); PIGEON-style |
 
 ## Notes
 
@@ -71,3 +73,9 @@ and 8 views (all combined), and the 8-view mean score difference from the baseli
   - Every variant lands at the softmax's level on val and test (all test intervals include 0), which suggests the limit is training diversity (number of cities), not the head.
 - **Weak spots:** Africa and Oceania, where val and test have only 3 cities each and training
   data is thin (Europe is about 46% of regions).
+- **`smoothed_softmax_aston_v1`:** tried PIGEON-style haversine label
+  smoothing (tau 0, 75, 300, 1000 km) with independent or mean-embedding view pooling, and chose
+  tau=75 km with mean pooling on val.
+  The 1-view score gain over the baseline is small but real (+16 val, +33 test); the 8-view gain
+  (+79 val, +98 test) is inconclusive, and tau=1000 km scored well at 8 views only by giving up
+  343 points at 1 view.
